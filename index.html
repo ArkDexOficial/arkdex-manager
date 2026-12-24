@@ -1011,6 +1011,7 @@
         .tag-pontos    { background: #16a34a; }
         .tag-kitbase   { background: #b45309; }
         .tag-lootbox   { background: #7c3aed; }
+        .tag-mod       { background: #2563eb; }
         .tag-outros    { background: rgba(255,255,255,.15); color: #fff; }
 
         .status-badge {
@@ -1204,12 +1205,17 @@
         .side-vazio { font-size: .75rem; color: var(--text-dim); text-align: center; padding: .6rem; }
 
         .painel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.4rem; margin-bottom: 1rem; }
-        .painel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+        .painel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
         .painel-grid .painel { margin-bottom: 1rem; min-width: 0; }
         .tabela-scroll { overflow-x: auto; }
+        .painel-grid .tabela-scroll { max-height: 480px; overflow-y: auto; }
         .tabela-scroll .modal-table { margin-top: 0; }
         .tabela-scroll td { white-space: nowrap; }
-        #mesChart .chart-label { font-size: .65rem; }
+        .tabela-scroll .modal-table th, .tabela-scroll .modal-table td { padding-left: .4rem; padding-right: .4rem; }
+        .tabela-scroll td.col-id { white-space: normal; word-break: break-all; }
+        .btn-voltar-wipe { margin-left: auto; background: #f97316; color: #0a0a0a; border: none; border-radius: 7px; padding: .4rem .8rem; font-weight: 800; cursor: pointer; font-family: 'Outfit', sans-serif; white-space: nowrap; }
+        .acoes-wipe { display: flex; gap: .35rem; }
+        #dias:disabled { opacity: .4; cursor: not-allowed; }
         #view-vencido .vip-card { margin-bottom: 1rem; }
 
         /* ── URGENTE PULSE ─────────────────────────────────────────────────── */
@@ -1391,12 +1397,16 @@
                 <div class="admin-status-sidebar" id="sidebarStatus">● Autenticado</div>
             </div>
 
-            <button class="sidebar-nav-btn active" id="nav-lancar" onclick="abrirAba('lancar')">
+            <button class="sidebar-nav-btn active" id="nav-lancar" onclick="menuLancar()">
                 <span class="nav-icon"><i class="fas fa-crown"></i></span> Lançar VIP
             </button>
 
             <button class="sidebar-nav-btn" id="nav-dashboard" onclick="abrirAba('dashboard')">
                 <span class="nav-icon"><i class="fas fa-chart-bar"></i></span> Dashboard
+            </button>
+
+            <button class="sidebar-nav-btn" id="nav-wipes" onclick="menuWipes()">
+                <span class="nav-icon"><i class="fas fa-flag-checkered"></i></span> Temporada / Wipe
             </button>
 
             <button class="sidebar-nav-btn" id="sidebarNotifBtn" onclick="toggleNotificacoes()">
@@ -1441,24 +1451,7 @@
             <div class="edit-hist-banner" id="editHistBanner">
                 <i class="fas fa-pencil-alt"></i>
                 <span id="editHistBannerText">EDITANDO WIPE ARQUIVADO — ALTERAÇÕES SERÃO SALVAS NESTE ARQUIVO</span>
-            </div>
-
-            <!-- WIPE MANAGER -->
-            <div class="wipe-manager" id="wipeSection">
-                <div class="info-group">
-                    <span class="info-label">Temporada / Wipe Atual</span>
-                    <span id="currentWipeName" class="info-value" style="color:#22c55e;">WIPE EM CURSO</span>
-                </div>
-                <div class="wipe-controls">
-                    <select id="wipeSelector" class="select-wipe" onchange="changeWipe(this.value)">
-                        <option value="current">WIPE EM CURSO</option>
-                    </select>
-                    <button id="btnFinalize" onclick="finalizeWipe()" class="btn-wipe-action btn-new-wipe">
-                        <i class="fas fa-flag-checkered" style="margin-right:.3rem;"></i>Finalizar Wipe
-                    </button>
-                    <button id="btnRenameWipe" onclick="renomearWipe()" class="btn-wipe-action btn-rename-wipe">Renomear</button>
-                    <button id="btnDelWipe" onclick="deletarWipeHistorico()" class="btn-wipe-action btn-del-wipe">Excluir Wipe</button>
-                </div>
+                <button type="button" class="btn-voltar-wipe" onclick="menuLancar()">Voltar ao wipe atual</button>
             </div>
 
             <!-- STATS -->
@@ -1490,7 +1483,7 @@
                     </div>
                     <div class="input-group">
                         <label>Classe VIP</label>
-                        <select id="tipoVip">
+                        <select id="tipoVip" onchange="ajustarDuracao()">
                             <option value="UNLOKED">VIP UNLOKED</option>
                             <option value="ELITE">VIP ELITE</option>
                             <option value="IMPERADOR">VIP IMPERADOR</option>
@@ -1509,6 +1502,7 @@
                             <option value="">— nenhuma —</option>
                             <option value="STREAMER">STREAMER</option>
                             <option value="RANKS">RANKS</option>
+                            <option value="MOD">MOD</option>
                         </select>
                     </div>
                     <div class="input-group"><label>Data Compra</label><input type="date" id="dataCompra"></div>
@@ -1572,6 +1566,7 @@
                         <option value="todos">TODOS</option>
                         <option value="STREAMER">STREAMER</option>
                         <option value="RANKS">RANKS</option>
+                        <option value="MOD">MOD</option>
                     </select>
                 </div>
             </div>
@@ -1587,13 +1582,6 @@
                 <div class="stats-grid" id="kpiGrid"></div>
 
                 <div class="painel">
-                    <div class="form-section-title"><i class="fas fa-calendar-alt"></i> Receita por Mês (últimos 12 meses)</div>
-                    <div class="chart-outer">
-                        <div class="chart-wrap" id="mesChart"></div>
-                    </div>
-                </div>
-
-                <div class="painel">
                     <div class="form-section-title"><i class="fas fa-trophy"></i> Receita por Wipe</div>
                     <div class="chart-outer">
                         <div class="chart-wrap" id="chartWrap"></div>
@@ -1603,21 +1591,45 @@
 
                 <div class="painel-grid">
                     <div class="painel">
-                        <div class="form-section-title"><i class="fas fa-table"></i> Mês a Mês</div>
-                        <div class="tabela-scroll" id="tabMeses"></div>
-                    </div>
-                    <div class="painel">
-                        <div class="form-section-title"><i class="fas fa-crown"></i> Vendas por Classe</div>
+                        <div class="form-section-title"><i class="fas fa-crown"></i> Vendas por Classe (todos os wipes)</div>
                         <div class="tabela-scroll" id="tabClasses"></div>
                     </div>
                     <div class="painel">
-                        <div class="form-section-title"><i class="fas fa-user-astronaut"></i> Top 10 Compradores</div>
+                        <div class="form-section-title"><i class="fas fa-user-astronaut"></i> Top 10 Compradores (todos os wipes)</div>
                         <div class="tabela-scroll" id="tabTop"></div>
                     </div>
                     <div class="painel">
                         <div class="form-section-title"><i class="fas fa-hourglass-half"></i> Vencem nos Próximos 7 Dias</div>
                         <div class="tabela-scroll" id="tabVencendo"></div>
                     </div>
+                </div>
+            </div>
+
+            <!-- ABA: TEMPORADA / WIPE -->
+            <div class="view" id="view-wipes">
+            <!-- WIPE MANAGER -->
+            <div class="wipe-manager" id="wipeSection">
+                <div class="info-group">
+                    <span class="info-label">Temporada / Wipe Atual</span>
+                    <span id="currentWipeName" class="info-value" style="color:#22c55e;">WIPE EM CURSO</span>
+                </div>
+                <div class="wipe-controls">
+                    <button id="btnFinalize" onclick="finalizeWipe()" class="btn-wipe-action btn-new-wipe">
+                        <i class="fas fa-flag-checkered" style="margin-right:.3rem;"></i>Finalizar Wipe
+                    </button>
+                    <div hidden>
+                    <select id="wipeSelector" class="select-wipe" onchange="changeWipe(this.value)">
+                        <option value="current">WIPE EM CURSO</option>
+                    </select>
+                    <button id="btnRenameWipe" onclick="renomearWipe()" class="btn-wipe-action btn-rename-wipe">Renomear</button>
+                    <button id="btnDelWipe" onclick="deletarWipeHistorico()" class="btn-wipe-action btn-del-wipe">Excluir Wipe</button>
+                    </div>
+                </div>
+            </div>
+
+                <div class="painel">
+                    <div class="form-section-title"><i class="fas fa-archive"></i> Wipes Finalizados</div>
+                    <div class="tabela-scroll" id="tabWipes"></div>
                 </div>
             </div>
 
@@ -1728,9 +1740,10 @@
         document.querySelectorAll('.view').forEach(el => el.classList.toggle('ativa', el.id === 'view-' + nome));
         document.getElementById('nav-lancar').classList.toggle('active', nome === 'lancar');
         document.getElementById('nav-dashboard').classList.toggle('active', nome === 'dashboard');
+        document.getElementById('nav-wipes').classList.toggle('active', nome === 'wipes');
         document.getElementById('sidebarNotifBtn').classList.toggle('active', nome === 'vencido');
         document.getElementById('bcAtual').textContent =
-            nome === 'dashboard' ? 'Dashboard' : nome === 'vencido' ? 'VIP Vencido' : 'Lançamento VIP';
+            nome === 'dashboard' ? 'Dashboard' : nome === 'wipes' ? 'Temporada / Wipe' : nome === 'vencido' ? 'VIP Vencido' : 'Lançamento VIP';
         if (nome === 'dashboard') renderDashboard();
         if (nome !== 'vencido') {
             vencidoSel = null;
@@ -1740,6 +1753,21 @@
     }
     function sair() {
         auth.signOut();
+    }
+
+    function voltarWipeAtual() {
+        if (selectedWipeIndex === "current") return;
+        document.getElementById('wipeSelector').value = "current";
+        changeWipe("current");
+        resetForm();
+    }
+    function menuLancar() { voltarWipeAtual(); abrirAba('lancar'); }
+    function menuWipes() { voltarWipeAtual(); abrirAba('wipes'); }
+    function verWipe(i) {
+        document.getElementById('wipeSelector').value = String(i);
+        changeWipe(String(i));
+        resetForm();
+        abrirAba('lancar');
     }
 
     // ── Data helper ────────────────────────────────────────────────────────
@@ -1809,6 +1837,7 @@
         'PONTOS':   { class: 'tag-pontos',   color: '#16a34a' },
         'KIT BASE': { class: 'tag-kitbase',  color: '#b45309' },
         'LOOT BOX': { class: 'tag-lootbox',  color: '#7c3aed' },
+        'MOD':      { class: 'tag-mod',      color: '#2563eb' },
         'OUTROS':   { class: 'tag-outros',   color: '#ffffff' }
     };
 
@@ -1820,7 +1849,7 @@
 
     function splitIds(idsStr) {
         if (!idsStr || idsStr.trim() === '' || idsStr.trim() === 'S / ID') return [];
-        return idsStr.split(/[,\/\s]+/).map(s => s.trim()).filter(s => s !== '');
+        return idsStr.split(/[,;\/\s]+/).map(s => s.trim()).filter(s => s !== '');
     }
 
     // ── Firebase sync ──────────────────────────────────────────────────────
@@ -1994,6 +2023,15 @@
         confirmCallback = null;
     }
 
+    // Pontos, Kit Base e Loot Box não têm prazo
+    function ajustarDuracao() {
+        const campo = document.getElementById('dias');
+        const semDuracao = ['PONTOS','KIT BASE','LOOT BOX'].includes(document.getElementById('tipoVip').value);
+        campo.disabled = semDuracao;
+        campo.placeholder = semDuracao ? 'sem prazo' : 'ex: 0 para outros';
+        if (semDuracao) campo.value = '';
+    }
+
     // ── Process VIP ────────────────────────────────────────────────────────
     function processarVip() {
         const rawIds = document.getElementById('idsSteam').value.trim();
@@ -2036,6 +2074,7 @@
         document.getElementById('valor').value = '';
         document.getElementById('dias').value = '';
         document.getElementById('obs').value = '';
+        ajustarDuracao();
         document.getElementById('editIndex').value = '-1';
         const btn = document.getElementById('btn-add');
         if (btn) {
@@ -2166,6 +2205,7 @@
         };
 
         renderVencido(createCard);
+        renderWipes();
         if (abaAtual === 'dashboard') renderDashboard();
     }
 
@@ -2193,9 +2233,11 @@
     }
 
     function irParaPagina(n) {
+        const box = document.getElementById('paginacao');
+        const antes = box.getBoundingClientRect().top;
         paginaAtual = n;
         render();
-        document.getElementById('cardsLista')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.scrollBy({ top: box.getBoundingClientRect().top - antes, behavior: 'instant' });
     }
 
     // ── Filters ────────────────────────────────────────────────────────────
@@ -2219,28 +2261,20 @@
     }
 
     // ── Dashboard ──────────────────────────────────────────────────────────
-    function nomeMes(chave) {
-        const [a, m] = chave.split('-');
-        return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][m - 1] + '/' + a.slice(2);
-    }
-
     function tabela(cabecalho, linhas) {
         if (!linhas.length) return '<div class="side-vazio">Sem dados.</div>';
         return `<table class="modal-table"><thead><tr>${cabecalho.map(c => `<th>${c}</th>`).join('')}</tr></thead>
-            <tbody>${linhas.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+            <tbody>${linhas.map(l => `<tr>${l.map((c, i) => `<td${cabecalho[i] === 'ID Steam' ? ' class="col-id"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     }
 
     function renderResumoGeral() {
         const todos = [...currentVipeList, ...wipeHistory.flatMap(w => w.vips)];
         const hoje = new Date(); hoje.setHours(0,0,0,0);
-        const chave = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
         const soma = l => l.reduce((t, v) => t + (Number(v.valor) || 0), 0);
 
-        const meses = {}, classes = {}, jogadores = {};
+        const classes = {}, jogadores = {};
         todos.forEach(v => {
             const valor = Number(v.valor) || 0;
-            const m = (v.dataCompra || '').slice(0, 7);
-            if (m) (meses[m] = meses[m] || []).push(v);
             (classes[v.tipo] = classes[v.tipo] || []).push(v);
             splitIds(v.ids).filter(id => id !== 'S/ID').forEach(id => {
                 const j = jogadores[id] = jogadores[id] || { n: 0, total: 0 };
@@ -2248,10 +2282,11 @@
             });
         });
 
-        const mesAtual = chave(hoje);
-        const receitaMes = soma(meses[mesAtual] || []);
-        const receitaAnt = soma(meses[chave(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1))] || []);
-        const variacao = receitaAnt ? (receitaMes - receitaAnt) / receitaAnt * 100 : null;
+        const atual = currentVipeList;
+        const anterior = wipeHistory.length ? wipeHistory[wipeHistory.length - 1] : null;
+        const receitaAtual = soma(atual);
+        const receitaAnt = anterior ? soma(anterior.vips) : 0;
+        const variacao = receitaAnt ? (receitaAtual - receitaAnt) / receitaAnt * 100 : null;
         const receitaAno = soma(todos.filter(v => (v.dataCompra || '').startsWith(String(hoje.getFullYear()))));
 
         const pendentes = todos.filter(v => !v.baixado && !v.pausado && v.dias > 0);
@@ -2260,12 +2295,13 @@
         const vencidos = pendentes.filter(v => new Date(v.vencimento) <= new Date());
 
         const kpis = [
-            ['Receita no Mês', 'R$ ' + formatMoeda(receitaMes)],
-            ['Mês Anterior', 'R$ ' + formatMoeda(receitaAnt)],
-            ['Variação', variacao === null ? '—' : (variacao >= 0 ? '+' : '') + variacao.toFixed(1).replace('.', ',') + '%'],
+            ['Receita no Wipe Atual', 'R$ ' + formatMoeda(receitaAtual)],
+            ['Wipe Anterior', 'R$ ' + formatMoeda(receitaAnt)],
+            ['Variação entre Wipes', variacao === null ? '—' : (variacao >= 0 ? '+' : '') + variacao.toFixed(1).replace('.', ',') + '%'],
             ['Receita no Ano', 'R$ ' + formatMoeda(receitaAno)],
-            ['Vendas no Mês', (meses[mesAtual] || []).length],
-            ['Ticket Médio', 'R$ ' + formatMoeda(todos.length ? soma(todos) / todos.length : 0)],
+            ['Vendas no Wipe Atual', atual.length],
+            ['Vendas no Wipe Anterior', anterior ? anterior.vips.length : 0],
+            ['Ticket Médio do Wipe', 'R$ ' + formatMoeda(atual.length ? receitaAtual / atual.length : 0)],
             ['VIPs Ativos', ativos.length],
             ['Vencidos sem Baixa', vencidos.length],
             ['Pausados', todos.filter(v => v.pausado && !v.baixado).length]
@@ -2273,27 +2309,6 @@
         document.getElementById('kpiGrid').innerHTML = kpis.map(([t, v]) =>
             `<div class="stat-card"><span class="stat-label">${t}</span><span class="stat-value">${v}</span></div>`).join('');
 
-        const ultimos = [];
-        for (let k = 11; k >= 0; k--) {
-            const c = chave(new Date(hoje.getFullYear(), hoje.getMonth() - k, 1));
-            ultimos.push({ c, val: soma(meses[c] || []) });
-        }
-        const max = Math.max(...ultimos.map(d => d.val), 1);
-        document.getElementById('mesChart').innerHTML = ultimos.map(d => {
-            const atual = d.c === mesAtual ? 'is-atual' : '';
-            return `<div class="chart-bar-group">
-                <div class="chart-bar-container">
-                    <div class="chart-bar ${atual}" style="height:${Math.max(4, Math.round(d.val / max * 96))}px">
-                        <div class="chart-tooltip">R$ ${formatMoeda(d.val)}</div>
-                    </div>
-                </div>
-                <div class="chart-label ${atual}">${nomeMes(d.c)}</div>
-            </div>`;
-        }).join('');
-
-        document.getElementById('tabMeses').innerHTML = tabela(['Mês', 'Vendas', 'Receita', 'Ticket'],
-            Object.keys(meses).sort().reverse().map(m =>
-                [nomeMes(m), meses[m].length, 'R$ ' + formatMoeda(soma(meses[m])), 'R$ ' + formatMoeda(soma(meses[m]) / meses[m].length)]));
         document.getElementById('tabClasses').innerHTML = tabela(['Classe', 'Vendas', 'Receita'],
             Object.entries(classes).sort((a, b) => soma(b[1]) - soma(a[1])).map(([t, l]) =>
                 [escapeAttr(t), l.length, 'R$ ' + formatMoeda(soma(l))]));
@@ -2302,7 +2317,7 @@
                 [`<span class="clickable-id" data-steamid="${escapeAttr(id)}">${escapeAttr(id)}</span>`, j.n, 'R$ ' + formatMoeda(j.total)]));
         document.getElementById('tabVencendo').innerHTML = tabela(['ID Steam', 'Classe', 'Faltam'],
             ativos.filter(v => diasAte(v) <= 7).sort((a, b) => diasAte(a) - diasAte(b)).map(v =>
-                [escapeAttr(v.ids), escapeAttr(v.tipo), diasAte(v) + 'd']));
+                [splitIds(v.ids).map(escapeAttr).join('<br>') || 'S/ID', escapeAttr(v.tipo), diasAte(v) + 'd']));
         document.getElementById('tabTop').onclick = e => {
             const el = e.target.closest('.clickable-id');
             if (el) showPlayerInfo(el.dataset.steamid);
@@ -2444,6 +2459,7 @@
         document.getElementById('valor').value = v.valor;
         document.getElementById('dias').value = v.dias;
         document.getElementById('obs').value = v.obs;
+        ajustarDuracao();
         document.getElementById('editIndex').value = index;
         const btn = document.getElementById('btn-add');
         btn.innerHTML = '<i class="fas fa-sync" style="margin-right:.4rem;"></i>Atualizar Registro';
@@ -2485,6 +2501,30 @@
     }
 
     function closeModal() { document.getElementById('modalDossie').style.display = 'none'; }
+
+    function renderWipes() {
+        const data = d => d.toLocaleDateString('pt-BR');
+        const linhas = wipeHistory.map((w, i) => {
+            const compras = w.vips.map(v => v.dataCompra).filter(Boolean).sort();
+            const periodo = compras.length
+                ? data(new Date(compras[0]+'T12:00:00')) + ' a ' + data(new Date(compras[compras.length-1]+'T12:00:00'))
+                : '—';
+            return [
+                `<strong>${escapeAttr(w.date)}</strong>`,
+                w.finalizadoEm ? data(new Date(w.finalizadoEm)) : '—',
+                periodo,
+                w.vips.length,
+                'R$ ' + formatMoeda(w.vips.reduce((t, v) => t + (Number(v.valor) || 0), 0)),
+                `<div class="acoes-wipe">
+                    <button class="btn-action btn-edit" onclick="verWipe(${i})">VER / EDITAR VIPS</button>
+                    <button class="btn-action btn-pause" onclick="renomearWipe(${i})">RENOMEAR</button>
+                    <button class="btn-action btn-del" onclick="deletarWipeHistorico(${i})">EXCLUIR</button>
+                </div>`
+            ];
+        }).reverse();
+        document.getElementById('tabWipes').innerHTML =
+            tabela(['Wipe', 'Finalizado em', 'Vendas de / até', 'VIPs', 'Receita', 'Ações'], linhas);
+    }
 
     // ── Wipe management ────────────────────────────────────────────────────
     function updateWipeSelector() {
@@ -2539,14 +2579,16 @@
         setTimeout(() => document.getElementById('inputWipeName').select(), 100);
     }
 
-    function renomearWipe() {
-        if (selectedWipeIndex === "current") return;
+    let wipeParaRenomear = null;
+    function renomearWipe(i) {
+        if (!wipeHistory[i]) return;
+        wipeParaRenomear = i;
         modoRenomear = true;
         document.getElementById('wipeNameModalTitle').innerText = "RENOMEAR ARQUIVO";
         document.getElementById('wipeNameModalText').innerText = "NOVO NOME PARA ESTE WIPE:";
         document.getElementById('btnConfirmarWipeNome').innerText = "SALVAR NOME";
         document.getElementById('btnConfirmarWipeNome').onclick = confirmarRenomear;
-        document.getElementById('inputWipeName').value = wipeHistory[selectedWipeIndex].date;
+        document.getElementById('inputWipeName').value = wipeHistory[i].date;
         document.getElementById('wipeNameModal').style.display = 'flex';
         setTimeout(() => document.getElementById('inputWipeName').select(), 100);
     }
@@ -2555,11 +2597,9 @@
         const novoNome = document.getElementById('inputWipeName').value.trim().toUpperCase();
         if (!novoNome) { alertCustom("CAMPO VAZIO", "POR FAVOR, DIGITE UM NOME."); return; }
         fecharModalWipe();
-        wipeHistory[selectedWipeIndex].date = novoNome;
+        wipeHistory[wipeParaRenomear].date = novoNome;
         salvarGeral();
         updateWipeSelector();
-        const label = document.getElementById('currentWipeName');
-        if (label) label.innerText = "ARQUIVO: " + novoNome;
     }
 
     function fecharModalWipe() { document.getElementById('wipeNameModal').style.display = 'none'; }
@@ -2568,7 +2608,7 @@
         const nome = document.getElementById('inputWipeName').value.trim().toUpperCase();
         if (!nome) { alertCustom("CAMPO VAZIO", "POR FAVOR, DIGITE UM NOME."); return; }
         fecharModalWipe();
-        wipeHistory.push({ date: nome, vips: [...currentVipeList] });
+        wipeHistory.push({ date: nome, vips: [...currentVipeList], finalizadoEm: new Date().toISOString() });
         currentVipeList = [];
         selectedWipeIndex = "current";
         document.getElementById('wipeSelector').value = "current";
@@ -2582,19 +2622,10 @@
         updateWipeSelector();
     }
 
-    function deletarWipeHistorico() {
-        if (selectedWipeIndex === "current") return;
-        const wipeNome = wipeHistory[selectedWipeIndex].date;
-        customConfirm("EXCLUIR WIPE", `Deseja excluir permanentemente o wipe "${wipeNome}"?`, () => {
-            wipeHistory.splice(selectedWipeIndex, 1);
-            selectedWipeIndex = "current";
-            document.getElementById('wipeSelector').value = "current";
-            document.getElementById('btnFinalize').style.display = "block";
-            document.getElementById('btnDelWipe').style.display = "none";
-            document.getElementById('btnRenameWipe').style.display = "none";
-            const label = document.getElementById('currentWipeName');
-            if (label) label.innerText = "WIPE EM CURSO";
-            document.getElementById('editHistBanner').classList.remove('visible');
+    function deletarWipeHistorico(i) {
+        if (!wipeHistory[i]) return;
+        customConfirm("EXCLUIR WIPE", `Deseja excluir permanentemente o wipe "${wipeHistory[i].date}"?`, () => {
+            wipeHistory.splice(i, 1);
             salvarGeral();
             updateWipeSelector();
         });
