@@ -1205,6 +1205,11 @@
         .side-vazio { font-size: .75rem; color: var(--text-dim); text-align: center; padding: .6rem; }
 
         .painel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.4rem; margin-bottom: 1rem; }
+        #kpiGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 768px) { #kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #kpiGrid .stat-value { font-size: 1.15rem; } #kpiGrid .stat-card { padding: .9rem; } }
+        #chartWrap { height: auto; align-items: stretch; overflow-x: auto; padding-top: 28px; }
+        #chartWrap .chart-bar-group { min-width: 64px; justify-content: flex-start; }
+        #chartWrap .chart-label { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.3; font-size: .68rem; }
         .painel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
         .painel-grid .painel { margin-bottom: 1rem; min-width: 0; }
         .tabela-scroll { overflow-x: auto; }
@@ -1582,7 +1587,7 @@
                 <div class="stats-grid" id="kpiGrid"></div>
 
                 <div class="painel">
-                    <div class="form-section-title"><i class="fas fa-trophy"></i> Receita por Wipe</div>
+                    <div class="form-section-title"><i class="fas fa-trophy"></i> Receita por Wipe (10 mais recentes)</div>
                     <div class="chart-outer">
                         <div class="chart-wrap" id="chartWrap"></div>
                     </div>
@@ -2102,8 +2107,10 @@
         if (!lista) return;
         lista.innerHTML = '';
         let fWipeVisualizado = 0, fAnualTotal = 0;
-        wipeHistory.forEach(w => w.vips.forEach(v => fAnualTotal += v.valor));
-        currentVipeList.forEach(v => fAnualTotal += v.valor);
+        const anoAtual = String(new Date().getFullYear());
+        [...currentVipeList, ...wipeHistory.flatMap(w => w.vips)]
+            .filter(v => (v.dataCompra || '').startsWith(anoAtual))
+            .forEach(v => fAnualTotal += Number(v.valor) || 0);
         const listExibida = (selectedWipeIndex === "current") ? currentVipeList : wipeHistory[selectedWipeIndex].vips;
         listExibida.forEach(v => fWipeVisualizado += v.valor);
 
@@ -2292,7 +2299,6 @@
         const pendentes = todos.filter(v => !v.baixado && !v.pausado && v.dias > 0);
         const diasAte = v => { const d = new Date(v.vencimento); d.setHours(0,0,0,0); return Math.round((d - hoje) / 86400000); };
         const ativos = pendentes.filter(v => diasAte(v) > 0);
-        const vencidos = pendentes.filter(v => new Date(v.vencimento) <= new Date());
 
         const kpis = [
             ['Receita no Wipe Atual', 'R$ ' + formatMoeda(receitaAtual)],
@@ -2301,9 +2307,7 @@
             ['Receita no Ano', 'R$ ' + formatMoeda(receitaAno)],
             ['Vendas no Wipe Atual', atual.length],
             ['Vendas no Wipe Anterior', anterior ? anterior.vips.length : 0],
-            ['Ticket Médio do Wipe', 'R$ ' + formatMoeda(atual.length ? receitaAtual / atual.length : 0)],
             ['VIPs Ativos', ativos.length],
-            ['Vencidos sem Baixa', vencidos.length],
             ['Pausados', todos.filter(v => v.pausado && !v.baixado).length]
         ];
         document.getElementById('kpiGrid').innerHTML = kpis.map(([t, v]) =>
@@ -2346,7 +2350,7 @@
         const totalGeral = dados.reduce((s,d) => s+d.val, 0);
         const melhorWipe = dados.reduce((a,b) => b.val > a.val ? b : a, dados[0]);
 
-        wrap.innerHTML = dados.map(d => {
+        wrap.innerHTML = dados.slice(-10).map(d => {
             const h = Math.max(4, Math.round((d.val/max) * 116));
             return `<div class="chart-bar-group">
                 <div class="chart-bar-container">
@@ -2354,7 +2358,7 @@
                         <div class="chart-tooltip">R$ ${formatMoeda(d.val)}</div>
                     </div>
                 </div>
-                <div class="chart-label ${d.isAtual?'is-atual':''}">${d.label}</div>
+                <div class="chart-label ${d.isAtual?'is-atual':''}">${escapeAttr(d.label)}</div>
             </div>`;
         }).join('');
 
@@ -2503,16 +2507,9 @@
     function closeModal() { document.getElementById('modalDossie').style.display = 'none'; }
 
     function renderWipes() {
-        const data = d => d.toLocaleDateString('pt-BR');
         const linhas = wipeHistory.map((w, i) => {
-            const compras = w.vips.map(v => v.dataCompra).filter(Boolean).sort();
-            const periodo = compras.length
-                ? data(new Date(compras[0]+'T12:00:00')) + ' a ' + data(new Date(compras[compras.length-1]+'T12:00:00'))
-                : '—';
             return [
                 `<strong>${escapeAttr(w.date)}</strong>`,
-                w.finalizadoEm ? data(new Date(w.finalizadoEm)) : '—',
-                periodo,
                 w.vips.length,
                 'R$ ' + formatMoeda(w.vips.reduce((t, v) => t + (Number(v.valor) || 0), 0)),
                 `<div class="acoes-wipe">
@@ -2523,7 +2520,7 @@
             ];
         }).reverse();
         document.getElementById('tabWipes').innerHTML =
-            tabela(['Wipe', 'Finalizado em', 'Vendas de / até', 'VIPs', 'Receita', 'Ações'], linhas);
+            tabela(['Wipe', 'VIPs', 'Receita', 'Ações'], linhas);
     }
 
     // ── Wipe management ────────────────────────────────────────────────────
@@ -2608,7 +2605,7 @@
         const nome = document.getElementById('inputWipeName').value.trim().toUpperCase();
         if (!nome) { alertCustom("CAMPO VAZIO", "POR FAVOR, DIGITE UM NOME."); return; }
         fecharModalWipe();
-        wipeHistory.push({ date: nome, vips: [...currentVipeList], finalizadoEm: new Date().toISOString() });
+        wipeHistory.push({ date: nome, vips: [...currentVipeList] });
         currentVipeList = [];
         selectedWipeIndex = "current";
         document.getElementById('wipeSelector').value = "current";
