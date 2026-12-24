@@ -2572,7 +2572,13 @@
         document.getElementById('btnConfirmarWipeNome').innerText = "FINALIZAR E SALVAR";
         document.getElementById('btnConfirmarWipeNome').onclick = confirmarFinalizacao;
         document.getElementById('wipeNameModal').style.display = 'flex';
-        document.getElementById('inputWipeName').value = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) + " AO ";
+        // puxa a data final (a última) do nome do último wipe fechado; se não houver, usa a de hoje
+        const ultimo = wipeHistory[wipeHistory.length - 1];
+        const achou = ultimo && [...String(ultimo.date).matchAll(/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})/g)].pop();
+        const inicio = achou
+            ? `${achou[1].padStart(2,'0')}/${achou[2].padStart(2,'0')}/${achou[3].slice(-2)}`
+            : new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+        document.getElementById('inputWipeName').value = inicio + " AO ";
         setTimeout(() => { const campo = document.getElementById('inputWipeName'); campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); }, 100);
     }
 
