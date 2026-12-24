@@ -2572,8 +2572,8 @@
         document.getElementById('btnConfirmarWipeNome').innerText = "FINALIZAR E SALVAR";
         document.getElementById('btnConfirmarWipeNome').onclick = confirmarFinalizacao;
         document.getElementById('wipeNameModal').style.display = 'flex';
-        document.getElementById('inputWipeName').value = "WIPE " + new Date().toLocaleDateString('pt-BR');
-        setTimeout(() => document.getElementById('inputWipeName').select(), 100);
+        document.getElementById('inputWipeName').value = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) + " AO ";
+        setTimeout(() => { const campo = document.getElementById('inputWipeName'); campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); }, 100);
     }
 
     let wipeParaRenomear = null;
